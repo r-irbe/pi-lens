@@ -9,11 +9,11 @@
  * JSONL emission, and `bench-report-v1` report construction.
  */
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { gitExecFileSync } from "./git-fixture-env.mjs";
 import { mulberry32 } from "./latency-stats.mjs";
 
 export const BENCH_REPORT_SCHEMA = "bench-report-v1";
@@ -125,11 +125,25 @@ function tryReadTrimmed(filePath) {
 	}
 }
 
+/** Build `undefined` env tombstones so `envFor` omits stripped credential keys. */
+export function strippedEnvOverrides(baseEnv = process.env) {
+	const overrides = {};
+	for (const key of Object.keys(baseEnv)) {
+		if (
+			STRIPPED_ENV_KEYS.has(key) ||
+			(key.startsWith("SAIR_") && key.includes("KEY"))
+		) {
+			overrides[key] = undefined;
+		}
+	}
+	return overrides;
+}
+
 function runGit(repoRoot, args) {
-	return execFileSync("git", args, {
+	return gitExecFileSync(args, {
 		cwd: repoRoot,
 		encoding: "utf8",
-		env: cleanEnv(),
+		env: strippedEnvOverrides(),
 		stdio: ["ignore", "pipe", "ignore"],
 	});
 }

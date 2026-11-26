@@ -234,6 +234,10 @@ export function cleanEnv(
 	baseEnv?: Record<string, string | undefined>,
 ): Record<string, string>;
 
+export function strippedEnvOverrides(
+	baseEnv?: Record<string, string | undefined>,
+): Record<string, undefined>;
+
 export function sha256Hex(input: string | Uint8Array): string;
 
 export function sha256Files(

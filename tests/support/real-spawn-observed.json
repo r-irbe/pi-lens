@@ -1755,6 +1755,13 @@
       "spawn:git via tests/monorepo/size-cliff.test.ts:139"
     ]
   },
+  "scripts/aa-bench.test.ts": {
+    "reason": "collectProvenance in scripts/lib/aa-bench.mjs runs real git via gitExecFileSync (tests/scripts/aa-bench.test.ts:858, :912) so the polluted-GIT_DIR test verifies real git environment scrubbing rather than a child_process mock.",
+    "routes": [
+      "execFileSync:git via tests/scripts/aa-bench.test.ts:858",
+      "execFileSync:git via tests/scripts/aa-bench.test.ts:912"
+    ]
+  },
   "scripts/assert-evaluated.test.ts": {
     "reason": "starts real `git` child process(es) (execFileSync), called from the file itself (tests/scripts/assert-evaluated.test.ts:463), directly or through the code it drives. Queued by the #5100 population run over the five CI shards, not yet judged: decide per file whether a mock serves, or promote it to the census (flake-shape header, baseline row, lane).",
     "routes": [
@@ -1762,6 +1769,21 @@
       "execFileSync:git via tests/scripts/assert-evaluated.test.ts:464",
       "execFileSync:git via tests/scripts/assert-evaluated.test.ts:465",
       "execFileSync:git via tests/scripts/assert-evaluated.test.ts:513"
+    ]
+  },
+  "scripts/bench-cascade-budget.test.ts": {
+    "reason": "bench-cascade-budget main() calls collectProvenance in scripts/lib/aa-bench.mjs (tests/scripts/bench-cascade-budget.test.ts:46, :112), which executes git via gitExecFileSync to populate bench-report-v1 provenance.",
+    "routes": [
+      "execFileSync:git via tests/scripts/bench-cascade-budget.test.ts:46",
+      "execFileSync:git via tests/scripts/bench-cascade-budget.test.ts:112"
+    ]
+  },
+  "scripts/bench-word-index-replacement.test.ts": {
+    "reason": "bench-word-index-replacement main() calls collectProvenance in scripts/lib/aa-bench.mjs (tests/scripts/bench-word-index-replacement.test.ts:134, :184, :222), which executes git via gitExecFileSync to populate bench-report-v1 provenance.",
+    "routes": [
+      "execFileSync:git via tests/scripts/bench-word-index-replacement.test.ts:134",
+      "execFileSync:git via tests/scripts/bench-word-index-replacement.test.ts:184",
+      "execFileSync:git via tests/scripts/bench-word-index-replacement.test.ts:222"
     ]
   },
   "scripts/check-pr-body-bot-block.test.ts": {

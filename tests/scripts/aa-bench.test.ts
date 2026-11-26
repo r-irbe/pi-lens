@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	assertIdenticalArtifactControl,
 	BENCH_RECORD_PREFIX,
@@ -24,6 +24,7 @@ import {
 	nearestRankQuantile,
 	runRotatedInterleaved,
 	sha256Hex,
+	strippedEnvOverrides,
 	summarizeSamples,
 	trimmedMean20,
 	validateBenchReportV1,
@@ -33,6 +34,7 @@ import {
 	type Preflight,
 	type Provenance,
 } from "../../scripts/lib/aa-bench.mjs";
+import { envFor } from "../../scripts/lib/git-fixture-env.mjs";
 import { mulberry32 } from "../../scripts/lib/latency-stats.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
@@ -898,5 +900,35 @@ describe("primitves, schedule, MWU N>=8, paired twin_null, BENCH_RECORD, and IO"
 		writeNonClobberingFile(file, "second\n", { force: true });
 		expect(existsSync(file)).toBe(true);
 		expect(readFileSync(file, "utf8")).toBe("second\n");
+	});
+
+	it("collectProvenance resolves git_sha under polluted GIT_DIR and omits SAIR_API_KEY/GH_TOKEN via strippedEnvOverrides", () => {
+		const bogusGitDir = join(REPO_ROOT, ".git-polluted-nonexistent");
+		vi.stubEnv("GIT_DIR", bogusGitDir);
+		vi.stubEnv("SAIR_API_KEY", "secret-sair");
+		vi.stubEnv("SAIR_CUSTOM_KEY", "secret-custom");
+		vi.stubEnv("GH_TOKEN", "secret-gh");
+		try {
+			const prov = collectProvenance({ repoRoot: REPO_ROOT, adapter: "test" });
+			expect(prov.git_sha).toMatch(/^[0-9a-f]{7,40}$/);
+			expect(prov.git_sha).not.toBe("0000000");
+
+			const overrides = strippedEnvOverrides();
+			expect(Object.hasOwn(overrides, "SAIR_API_KEY")).toBe(true);
+			expect(Object.hasOwn(overrides, "SAIR_CUSTOM_KEY")).toBe(true);
+			expect(Object.hasOwn(overrides, "GH_TOKEN")).toBe(true);
+			expect(overrides.SAIR_API_KEY).toBeUndefined();
+			expect(overrides.SAIR_CUSTOM_KEY).toBeUndefined();
+			expect(overrides.GH_TOKEN).toBeUndefined();
+			expect(Object.hasOwn(overrides, "PATH")).toBe(false);
+
+			const childEnv = envFor(REPO_ROOT, overrides);
+			expect(childEnv.SAIR_API_KEY).toBeUndefined();
+			expect(childEnv.SAIR_CUSTOM_KEY).toBeUndefined();
+			expect(childEnv.GH_TOKEN).toBeUndefined();
+			expect(childEnv.GIT_DIR).toBeUndefined();
+		} finally {
+			vi.unstubAllEnvs();
+		}
 	});
 });
