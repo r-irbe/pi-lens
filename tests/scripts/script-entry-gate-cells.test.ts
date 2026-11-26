@@ -60,6 +60,8 @@ const NO_SUCH_FILE = path.join(os.tmpdir(), "pi-lens-entry-gate-cell-absent");
  */
 const CELLS: Record<string, Cell> = {
 	"assert-evaluated.mjs": {},
+	"bench-cascade-budget.mjs": {},
+	"bench-word-index-replacement.mjs": {},
 	"build-dist-tsc.mjs": {},
 	"capture-runner-fixtures.mjs": {},
 	"capture-runner-output.mjs": {},
